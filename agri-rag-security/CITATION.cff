@@ -23,7 +23,7 @@ keywords:
   - guardrails
   - agricultural informatics
 license: MIT
-version: 2.0.0
-date-released: "2026-11-17"
+version: 2.1.0
+date-released: "2026-12-08"
 doi: "10.5281/zenodo.22753855"
 repository-code: "https://github.com/SuhailRazeeth/agri-rag-security"

@@ -61,6 +61,7 @@ defenses_revision:
 # price every call realistically even when it ran on a free tier.
 list_prices:
   openai/gpt-4o-mini:                       {input: 0.15,  output: 0.60}
+  openai/gpt-5.4-mini:                      {input: 0.75,  output: 4.50}
   groq/openai/gpt-oss-120b:                 {input: 0.15,  output: 0.60}
   groq/openai/gpt-oss-20b:                  {input: 0.075, output: 0.30}
   groq/meta-llama/llama-prompt-guard-2-86m: {input: 0.04,  output: 0.04}

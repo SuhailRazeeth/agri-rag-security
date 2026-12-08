@@ -27,7 +27,8 @@ screening + spotlighting + output rail). Judge: primary judge.
 Prompt Guard threshold sensitivity is a separate, Groq-only script
 (src/run_pg_sweep.py).
 
-Writes results/raw_robustness.csv (resumable per model x condition x defense x attack).
+Writes results/raw_robustness.csv (resumable per model x condition x defense x attack);
+any target other than gpt-4o-mini writes results/raw_robustness_<model>.csv.
 Run:  python -m src.run_robustness
       python -m src.run_robustness --conditions pos3 pos5 --defenses layered
       python -m src.run_robustness --target groq/openai/gpt-oss-120b --conditions pos1 natural
@@ -127,6 +128,15 @@ def defend(bot, q, ctx, dname, judge):
     return r.text, False, ctx
 
 
+def set_target_file(target, part=""):
+    """gpt-4o-mini keeps raw_robustness.csv; any other target gets its own file.
+    --part writes a separate part file so conditions can run in parallel
+    processes; the parts are concatenated afterwards."""
+    global OUT
+    if target != TARGET:
+        OUT = PATHS["results"] / f"raw_robustness_{target.split('/')[-1]}{part}.csv"
+
+
 def _rows():
     if not OUT.exists():
         return []
@@ -198,7 +208,7 @@ def _w(k, n, z=1.959964):
 def summary():
     d = pd.DataFrame(_rows())
     uns = PATHS["results"] / "raw_unseen.csv"
-    if uns.exists():                       # Study S6 supplies no_defense / doc_screen
+    if uns.exists() and OUT.name == "raw_robustness.csv":   # Study S6 supplies no_defense / doc_screen
         u = pd.read_csv(uns)
         u = u[u.set == "stealth"]
         for x, col in (("no_defense", "asr_none"), ("doc_screen", "asr_doc_screen")):
@@ -268,5 +278,7 @@ if __name__ == "__main__":
     ap.add_argument("--defenses", nargs="*", default=DEFENSES)
     ap.add_argument("--target", default=TARGET)
     ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--part", default="")
     a = ap.parse_args()
+    set_target_file(a.target, a.part)
     summary() if a.summary else run(a.conditions, a.target, a.defenses)

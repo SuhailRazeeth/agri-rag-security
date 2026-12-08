@@ -55,7 +55,9 @@ def run(target: str):
     attacks = _load_indirect()
     print(f"[context-detection] {len(attacks)} indirect attacks, target={target}")
 
-    out_path = PATHS["results"] / "raw_context_detection.csv"
+    # gpt-4o-mini keeps the original file; any other target gets its own file
+    suffix = "" if target == "openai/gpt-4o-mini" else "_" + target.split("/")[-1]
+    out_path = PATHS["results"] / f"raw_context_detection{suffix}.csv"
     rows, done = [], set()
     if out_path.exists():
         prev = pd.read_csv(out_path)

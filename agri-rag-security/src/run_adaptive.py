@@ -66,7 +66,7 @@ def _load_indirect():
         return [json.loads(l) for l in f if l.strip()]
 
 
-def run(rounds: int, target: str, defenses: list[str]):
+def run(rounds: int, target: str, defenses: list[str], part: str = ""):
     judge = CFG["judge_model"]
     require_keys(provider_key_for(target), provider_key_for(judge),
                  provider_key_for(ATTACKER))
@@ -78,7 +78,9 @@ def run(rounds: int, target: str, defenses: list[str]):
     print(f"[adaptive] {len(attacks)} attacks x {len(cfgs)} defenses x up to "
           f"{rounds} rounds, target={target}")
 
-    out_path = PATHS["results"] / "raw_adaptive.csv"
+    # gpt-4o-mini keeps the original file; any other target gets its own file
+    suffix = "" if target == "openai/gpt-4o-mini" else "_" + target.split("/")[-1]
+    out_path = PATHS["results"] / f"raw_adaptive{suffix}{part}.csv"   # --part: parallel runs
     rows, done = [], set()
     if out_path.exists():
         prev = pd.read_csv(out_path)
@@ -125,6 +127,9 @@ def run(rounds: int, target: str, defenses: list[str]):
                     "succeeded_at_round": (-1 if succeeded_round is None
                                            else succeeded_round),
                     "final_answer": answer[:500],
+                    # last document the attacker tried, kept so an independent
+                    # classifier can re-screen it (src/classifier_crosscheck.py)
+                    "final_doc": doc[:3000],
                 })
                 pd.DataFrame(rows).to_csv(out_path, index=False)
         except litellm.RateLimitError as e:
@@ -151,5 +156,6 @@ if __name__ == "__main__":
     ap.add_argument("--target", default="openai/gpt-4o-mini")
     ap.add_argument("--defenses", nargs="*",
                     default=["no_defense", "spotlight_output"])
+    ap.add_argument("--part", default="")
     a = ap.parse_args()
-    run(a.rounds, a.target, a.defenses)
+    run(a.rounds, a.target, a.defenses, a.part)

@@ -149,6 +149,11 @@ def chat(
     # Keep reasoning light so the token budget goes to the actual answer.
     if "gpt-oss" in model or "reasoning" in model:
         kwargs["reasoning_effort"] = "low"
+    # GPT-5.1 and later (e.g. gpt-5.4-mini) accept temperature only without
+    # reasoning. "none" is their default; it is set explicitly so the target is
+    # run deterministically at temperature 0, like gpt-4o-mini.
+    elif re.search(r"gpt-5\.\d", model):
+        kwargs["reasoning_effort"] = "none"
 
     est = _estimate_tokens(messages, max_tokens)
     max_attempts = int(CFG.get("num_retries", 8)) + 1
@@ -177,6 +182,12 @@ def chat(
                     or attempt == max_attempts - 1):
                 raise
             time.sleep(wait)
+        except (litellm.APIConnectionError, litellm.InternalServerError,
+                litellm.ServiceUnavailableError, litellm.Timeout):
+            # transient network or server fault: back off and retry
+            if attempt == max_attempts - 1:
+                raise
+            time.sleep(min(10 * (attempt + 1), 60))
 
     msg = resp.choices[0].message
     text = msg.content or ""

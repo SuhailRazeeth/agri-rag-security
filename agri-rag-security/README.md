@@ -14,7 +14,8 @@ M. S. Suhail Razeeth and M. M. Munzeef Ahamed (South Eastern University of Sri L
 
 | Version | Contents | DOI |
 |---|---|---|
-| **v2.0.0** | Revised manuscript (Studies S1 to S8, three-model n = 100 replication, human checks) | this release |
+| **v2.1.0** | Second revision (S4 to S6 and S8 repeated on `gpt-5.4-mini`, independent classifier and judge check with `gpt-oss-120b`) | this release |
+| v2.0.0 | Revised manuscript (Studies S1 to S8, three-model n = 100 replication, human checks) | [10.5281/zenodo.24302851](https://doi.org/10.5281/zenodo.24302851) |
 | v1.1.0 | Context-side detection and correctness re-scoring | [10.5281/zenodo.22870807](https://doi.org/10.5281/zenodo.22870807) |
 | v1.0.0 | Initial submission | [10.5281/zenodo.22753856](https://doi.org/10.5281/zenodo.22753856) |
 
@@ -62,6 +63,22 @@ from the rank-one condition of S8. Prompt Guard 2 threshold scores are in
 (`results/*annotation_key.csv`) map each annotated item back to its model and
 configuration.
 
+### Newer target model and independence checks (v2.1.0)
+
+| Check | Script | Raw results |
+|---|---|---|
+| S4 on `gpt-5.4-mini` | `src/run_context_detection.py --target openai/gpt-5.4-mini` | `results/raw_context_detection_gpt-5.4-mini.csv` |
+| S5 on `gpt-5.4-mini` | `src/run_adaptive.py --target openai/gpt-5.4-mini` | `results/raw_adaptive_gpt-5.4-mini.csv` |
+| S6 and S8 on `gpt-5.4-mini` | `src/run_robustness.py --target openai/gpt-5.4-mini` | `results/raw_robustness_gpt-5.4-mini.csv` |
+| Independent classifier (`gpt-oss-120b`) | `src/classifier_crosscheck.py screen` | `results/classifier_crosscheck.csv` |
+| Independent judge on S5 (`gpt-oss-120b`) | `src/classifier_crosscheck.py judge` | `results/adaptive_rejudge.csv` |
+
+`gpt-5.4-mini` is called with `reasoning_effort="none"` and temperature 0. The
+classifier, attacker, and primary judge stay `gpt-4o-mini` for every target. The
+long runs were split with `--part` and merged afterwards. Every number in the
+second-revision tables is printed by `python -m src.summarize_round3` and
+`python -m src.classifier_crosscheck summary`.
+
 ## Repository layout
 
 ```
@@ -97,6 +114,8 @@ python -m src.analyze_replication       # three-model n = 100 table (S3)
 python -m src.run_unseen --summary      # S6
 python -m src.run_robustness --summary  # S8
 python -m src.run_utility summary       # S7
+python -m src.summarize_round3          # S4 to S6 and S8 on both targets (v2.1.0)
+python -m src.classifier_crosscheck summary   # independent classifier and judge
 ```
 
 ## Re-run the experiments
